@@ -14,7 +14,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource/barlow-condensed": "^6.0.0",
-    "@tanstack/react-query": "^5.108.10",
+    "@tanstack/react-query": "^5.109.0",
     "@tanstack/react-table": "^8.21.3",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
