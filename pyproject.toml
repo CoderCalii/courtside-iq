@@ -1,0 +1,6 @@
+[tool.ruff]
+target-version = "py312"
+exclude = ["backend/migrations", ".venv", ".tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

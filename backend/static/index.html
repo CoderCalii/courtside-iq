@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NBA Intelligence Desk</title>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+<style>
+body{background:#101621;color:#f5f7fa;font:16px/1.5 system-ui;margin:0}
+main{max-width:720px;margin:12vh auto;padding:24px}
+header{display:flex;align-items:center;gap:12px;color:#ff995c;font-weight:700;letter-spacing:.15em;font-size:13px}
+h1{font-size:clamp(34px,6vw,56px);line-height:1.1;letter-spacing:-.04em}
+p{color:#b9c5d7}
+section{background:#182233;padding:20px 24px;border-radius:12px}
+section+section{margin-top:12px}
+h2{margin:0;font-size:18px}
+progress{width:100%;height:12px;accent-color:#ff995c}
+section p{margin:8px 0;font-variant-numeric:tabular-nums}
+small{color:#acbcd1}
+nav{margin-top:32px;border-top:1px solid #344154}
+a{display:flex;justify-content:space-between;padding:18px 8px;border-bottom:1px solid #344154;color:inherit;text-decoration:none}
+a:after{content:"→";color:#ff995c}
+a:hover,a:focus{background:#1b2738}
+</style>
+<main>
+<header><img src="/favicon.ico" width="32" alt=""> LOCAL API</header>
+<h1>NBA Intelligence Desk</h1>
+<a href="/scouting" style="color:#ff995c;font-weight:700">Open scouting reports</a>
+<p id="summary">Open the API documentation to explore team and game records.</p>
+<section>
+<h2>Box score coverage</h2>
+<p id="coverage">Checking imported finals…</p>
+<progress hidden aria-label="Box scores imported"></progress>
+<small id="activity"></small>
+</section>
+<section>
+<h2>Automatic updates</h2>
+<p id="worker">Checking worker…</p>
+<small id="heartbeat"></small>
+</section>
+<nav>
+<a href="/api/v1/system/updates">Update queue and retries</a>
+<a href="/api/v1/injuries">Latest injury report</a>
+<a href="/docs">Interactive API documentation</a>
+<a href="/api/v1/teams">Teams</a>
+<a href="/api/v1/games">Recent games and schedule</a>
+<a href="/api/v1/system/sync-status">Season coverage and sync status</a>
+<a href="/api/v1/system/health">Database health</a>
+</nav>
+</main>
+<script>
+const summary = document.getElementById('summary');
+const bar = document.querySelector('progress');
+const coverage = document.getElementById('coverage');
+const activity = document.getElementById('activity');
+async function refresh() {
+  try {
+    const response = await fetch('/api/v1/system/coverage', {cache:'no-store'});
+    if (!response.ok) throw Error();
+    const {seasons, failed, last_job} = await response.json();
+    const sum = field => seasons.reduce((total, row) => total + row[field], 0);
+    const total = sum('finals'), done = sum('boxed');
+    bar.hidden = !total;
+    bar.max = total || 1;
+    bar.value = done;
+    coverage.textContent = total
+      ? `${done.toLocaleString()} of ${total.toLocaleString()} finals · ${(total-done).toLocaleString()} remaining`
+      : 'No completed games imported yet.';
+    const time = last_job ? new Date(last_job).toLocaleString('en-PH', {timeZone:'Asia/Manila'}) : null;
+    activity.textContent = `${failed} failed jobs · ${time ? 'Last job ' + time + ' Manila' : 'No jobs recorded'}`;
+  } catch {
+    bar.hidden = true;
+    coverage.textContent = 'Coverage unavailable. Retrying in 15 seconds.';
+    activity.textContent = '';
+  }
+  setTimeout(refresh, 15000);
+}
+refresh();
+async function monitor() {
+  const state = document.getElementById('worker');
+  const stamp = document.getElementById('heartbeat');
+  try {
+    const response = await fetch('/api/v1/system/updates', {cache:'no-store'});
+    if (!response.ok) throw Error();
+    const {worker, counts, heartbeat, last_success} = await response.json();
+    const local = iso => iso ? new Date(iso).toLocaleString('en-PH', {timeZone:'Asia/Manila'}) : 'Unavailable';
+    state.textContent = `Worker ${worker} · ${counts.pending || 0} queued · ${counts.retry || 0} retrying · ${counts.failed || 0} failed`;
+    stamp.textContent = `Manila · Last check ${local(heartbeat)} · Last success ${local(last_success)}`;
+  } catch {
+    state.textContent = 'Worker status unavailable';
+    stamp.textContent = '';
+  }
+  setTimeout(monitor, 15000);
+}
+monitor();
+fetch('/api/v1/system/health').then(response => {
+  if (!response.ok) throw Error();
+  return response.json();
+}).then(data => {
+  summary.textContent = ['teams', 'games', 'players'].map(key =>
+    data[key].toLocaleString() + ' ' + key).join(' · ');
+}).catch(() => { summary.textContent = 'Database counts are unavailable. Check the server logs.'; });
+</script>
+</html>

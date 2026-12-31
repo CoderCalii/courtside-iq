@@ -1,0 +1,68 @@
+.radar {
+  container-type: inline-size;
+  font-size: 13px;
+}
+.radar-tools,
+.radar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.radar-tools select {
+  max-width: 100%;
+  font-size: 13px;
+}
+.radar > small {
+  display: block;
+  line-height: 1.55;
+  margin-bottom: 10px;
+}
+.radar-row {
+  display: grid;
+  grid-template-columns: minmax(290px, 35%) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 7px 0;
+  border-top: 1px solid #ffffff12;
+}
+.radar-link {
+  color: var(--text);
+  font-weight: 600;
+}
+.radar-link:hover {
+  color: var(--accent);
+}
+.radar-link > small {
+  margin-left: auto;
+}
+.radar-row .performance-flags {
+  margin: 0;
+  min-width: 0;
+}
+.radar-row .performance-flags summary {
+  padding: 8px 0;
+}
+.radar-row .performance-flags summary span {
+  float: right;
+}
+.radar-row .performance-flags summary:after {
+  content: "";
+  display: block;
+  clear: both;
+}
+@container (max-width:780px) {
+  .radar-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .radar-row .performance-flags summary span {
+    float: none;
+    display: block;
+    margin: 1px 0 0 14px;
+  }
+  .radar-tools select {
+    flex: 1 1 auto;
+  }
+}

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+backend/static/logos/*.svg -text
+backend/research/*.json -text

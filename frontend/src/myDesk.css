@@ -1,0 +1,80 @@
+.mydesk {
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.mydesk summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.mydesk summary span {
+  float: right;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+.mydesk summary b,
+.mydesk button {
+  color: var(--accent);
+}
+.mydesk h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.desk-lists {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.mydesk a {
+  display: grid;
+  gap: 4px;
+  align-items: center;
+  color: var(--text);
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.mydesk a:hover {
+  color: var(--accent);
+}
+.mydesk a > span,
+.saved-question {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.saved-question {
+  justify-content: space-between;
+}
+.saved-question button {
+  font-size: 19px;
+  min-width: 35px;
+  height: 38px;
+}
+.mydesk button {
+  font-size: 12px;
+  padding: 8px 0;
+}
+.mydesk > small {
+  display: block;
+  margin-bottom: 12px;
+}
+.mydesk .team-logo {
+  width: 23px;
+  height: 23px;
+}
+@media (max-width: 800px) {
+  .desk-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mydesk summary span {
+    font-size: 11px;
+  }
+}

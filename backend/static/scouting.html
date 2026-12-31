@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scouting · NBA Intelligence Desk</title><link rel="icon" href="/favicon.ico">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c0e12;color:#edf3fa;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark}
+main{margin:auto;padding:18px 3% 36px}
+header,nav,.pair,.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}header a{display:flex;align-items:center;gap:10px;color:#f7faff;font-weight:650}
+a,button{color:#ffab71;cursor:pointer;text-decoration:none}a:hover,button:hover{text-decoration:underline}
+h1{font-size:clamp(22px,4vw,26px);letter-spacing:-.05em;margin:24px 0 12px}h2,h3{margin:0 0 10px;letter-spacing:-.025em}h2{font-size:17px}h3{font-size:17px}
+small,label,th,.muted{color:#a7b7ce}small,label,th{font-size:12px}
+label{min-width:0;display:grid;gap:4px;flex:auto;font-weight:550}
+button,select{font:inherit;border:0;background:none;padding:0}
+select{min-width:0;font-size:14px;max-width:100%;background:#182333;border:1px solid #33435b;border-radius:7px;padding:10px 8px;color:#f7faff}
+nav{gap:24px;border-bottom:1px solid #2a384a;margin:22px 0 18px}
+nav button{padding:10px 0;color:#b4c3d9;font-weight:650;border-bottom:3px solid transparent}
+nav button.active{color:#ff995c;border-color:currentColor}
+article{background:#15181e;border:1px solid #282d35;border-radius:8px;padding:20px;margin:16px 0;overflow:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px}
+.grid div{padding:6px 0}.grid b{display:block;font-size:18px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px 12px;text-align:right;border-bottom:1px solid #263449}td:first-child,th:first-child{text-align:left;padding-left:0}
+tbody tr:hover{background:#1b2a40}.positive{color:#68d7b5}.negative{color:#ffa284}
+.trend{display:flex;height:84px;background:linear-gradient(transparent 49%,#495d76 49%,#495d76 51%,transparent 51%);gap:3px;align-items:center}
+.trend a{display:block;flex:1;position:relative;height:100%}
+.trend i{position:absolute;width:100%;border-radius:2px}
+.trend a:hover{background:#ffffff14}
+input{min-width:0;font:inherit;background:#182333;color:inherit;padding:10px;border:1px solid #33435b;border-radius:7px}
+#notice{color:#ffb680}dialog{color:inherit;background:#101927;border:1px solid #4a607c;border-radius:15px;width:min(750px,95vw);padding:22px}dialog::backdrop{background:#02070fc9}
+#close{float:right;padding:4px 8px}details{margin:16px 0}summary{cursor:pointer;color:#ffab71}
+@media(max-width:580px){article{padding:13px}.controls label{width:45%}nav{gap:15px;font-size:14px}.grid{grid-template-columns:1fr 1fr}td,th{padding:9px}header small{display:none}}
+:focus-visible{outline:2px solid #ff8248;outline-offset:2px}button,summary{min-height:32px}.team-logo{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:6px}h3 .team-logo{width:32px;height:32px}</style></head>
+<body><main>
+<header><a href="/"><img src="/favicon.ico" width="30" alt="">NBA Intelligence Desk</a><small>ESPN · Descriptive statistics</small></header>
+<h1>Scouting reports</h1>
+<div class="controls">
+<label>Season<select id="season"></select></label>
+<label>Competition<select id="stage"><option value="regular">Regular season</option><option value="playoffs">Playoffs</option><option value="play-in">Play-in</option><option value="cup-final">Cup final</option></select></label>
+<label>Sample<select id="window"><option>5</option><option selected>10</option><option>20</option><option>30</option><option value="100">Full stage</option></select></label>
+</div>
+<nav><button class="active" data-mode="team">Team profile</button><button data-mode="compare">Matchup</button><button data-mode="ranking">Quarter rankings</button></nav>
+<div class="controls" id="filters"></div>
+<details id="advanced"><summary>More filters</summary><div class="controls">
+<label>From<input id="start" type="date"></label><label>Through<input id="end" type="date"></label>
+<label>Opponent<select id="opponent"></select></label>
+<label>Rest<select id="back_to_back"><option value="">All games</option><option value="true">Back-to-back</option><option value="false">At least one day off</option></select></label>
+<button id="reset">Clear</button></div></details>
+<p id="notice" role="status"></p><div id="report"></div>
+<small>— means unavailable. Ratings and pace use estimated possessions. Quarter win rate includes ties in the denominator. Windows overlap. Select a game for its source details.</small>
+<dialog><button id="close">Close ×</button><div id="detail"></div></dialog>
+</main><script>
+const $=id=>document.getElementById(id), dialog=document.querySelector('dialog');
+const esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const num=(v,n=1)=>v==null?'—':v.toFixed(n),pct=v=>v==null?'—':num(100*v)+'%';
+const diff=v=>v==null?'—':'<span class="'+(v>0?'positive':v<0?'negative':'')+'">'+(v>0?'+':'')+num(v)+'</span>';
+const options=(a,value)=>a.map(([v,t])=>'<option value="'+esc(v)+'" '+(String(v)===String(value)?'selected':'')+'>'+esc(t)+'</option>').join('');
+const grid=a=>'<div class="grid">'+a.map(([label,v])=>'<div><small>'+label+'</small><b>'+v+'</b></div>').join('')+'</div>';
+const card=(title,html)=>'<article><h3>'+title+'</h3>'+html+'</article>';
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const score=r=>r?.n?r.wins+'–'+r.losses:'—';
+const link=g=>'<a href="/api/v1/games/'+encodeURIComponent(g.id)+'" target="_blank">'+esc(g.date)+'</a>';
+async function get(path){const r=await fetch('/api/v1/'+path);if(!r.ok)throw Error('Unable to load this selection.');return r.json()}
+let teams=[],mode='team',tid,other,rev=0;
+const mark=(team,full=false)=>team?'<img class="team-logo" alt="" src="/api/v1/team-logos/'+Number(team.id)+'.svg">'+esc(full?team.name:team.code):'—';
+const code=id=>mark(teams.find(t=>t.id==id));
+document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement && e.target.classList.contains('team-logo'))e.target.hidden=true},true);
+const query=()=>new URLSearchParams(['season','stage','window'].map(k=>[k,$(k).value]));
+function filters(){
+ $('advanced').hidden=mode!=='team';
+ const field=(id,title,a,val)=>'<label>'+title+'<select id="'+id+'">'+options(a,val)+'</select></label>';
+ const names=teams.map(t=>[t.id,t.name]);
+ $('filters').innerHTML=(mode==='ranking'?field('period','Period',[1,2,3,4].map(i=>[i,'Q'+i]),1)+field('metric','Sort by',[['margin','Margin'],['win_rate','Win rate'],['scored','Points scored'],['allowed','Points allowed'],['adjusted_margin','Adjusted margin']]):field('tid',mode==='team'?'Team':'Home',names,tid))+
+ (mode==='compare'?field('other','Away',names,other):field('venue','Venue',[['all','All venues'],['home','Home'],['away','Away']]));
+}
+function trend(games){
+ const cap=Math.max(1,...games.map(g=>Math.abs(g.score-g.against)));
+ return '<div class="trend">'+[...games].reverse().map(g=>{
+  const margin=g.score-g.against;
+  const title=esc(g.date)+' vs '+code(g.opponent)+' · '+g.score+'–'+g.against;
+  return '<a target="_blank" href="/api/v1/games/'+encodeURIComponent(g.id)+'" title="'+title+'" aria-label="'+title+'"><i style="height:'+Math.abs(margin)*48/cap+'%;'+(margin>0?'bottom:50%;background:#68d7b5':'top:50%;background:#ef9766')+'"></i></a>'
+ }).join('')+'</div><small>Margin by game · Oldest to newest · '+esc(games.at(-1).date)+' to '+esc(games[0].date)+'</small>'
+}
+function injuries(r){
+ const data=r.current_injuries;
+ return '<p class="muted">'+esc(data.entries?.map(p=>p.name+' ('+p.status+')').join(' · ')||'No entries available')+'</p><small>Current ESPN report, separate from historical results · '+(data.report?new Date(data.report.retrieved).toLocaleString('en-PH',{timeZone:'Asia/Manila'})+' Manila':'Unavailable')+(data.report?.stale?' · Stale':'')+'</small>'
+}
+function profile(r){
+ const a=r.record,e=r.efficiency,u=r.rotation,s=e.shooting,t=r.situations;
+ if(!a.n)return '<p>No completed games for these filters.</p>';
+ return card(mark(r.team,true)+' · '+a.n+' games','<small>'+esc(r.games.at(-1).date)+' to '+esc(r.games[0].date)+'</small>'+
+ grid([['Record',score(a)],['Points scored',num(a.scored)],['Points allowed',num(a.allowed)],['Margin',diff(a.margin)],['Net rating',diff(e.net_rating)],['Pace',num(e.pace)]])+
+ '<p class="muted">Home '+score(r.splits.home)+' · Away '+score(r.splits.away)+' · Opponent win rate '+pct(r.opponent_win_rate)+'</p>'+trend(r.games))+
+ card('Quarter performance',table(['Period','W–L–T','Win %','For','Against','Margin','Median','SD','Adjusted'],r.quarters.map(q=>['Q'+q.period,score(q)+'–'+q.ties,pct(q.win_rate),num(q.scored),num(q.allowed),diff(q.margin),diff(q.median_margin),num(q.margin_sd),diff(q.adjusted_margin)])))+
+ card('Efficiency · '+e.n+' complete games',grid([['Offensive rating',num(e.offensive_rating)],['Defensive rating',num(e.defensive_rating)],['Effective FG',pct(s.efg)],['True shooting',pct(s.ts)],['Three-point rate',pct(s.three_attempt_rate)],['Turnover rate',pct(e.turnover_rate)],['Offensive rebounding',pct(e.offensive_rebound_rate)],['Defensive rebounding',pct(e.defensive_rebound_rate)],['Assist rate',pct(e.assist_rate)]]))+
+ card('Rotation · '+u.n+' games', '<p>Starters '+num(u.starter_points)+' PPG · Bench '+num(u.bench_points)+' PPG</p>'+
+ table(['Player','Games','Starts','Minutes','Points'],u.players.map(p=>['<button data-player="'+esc(p.id)+'">'+esc(p.name)+'</button>',p.n,p.starts,num(p.minutes),num(p.points)]))+
+ '<p class="muted">Reconciled lineups in '+t.validated_lineup_games.length+' games · First substitution after '+num(t.first_sub_seconds)+' seconds (n='+t.first_sub_n+')</p>')+
+ card('Most frequent starting fives',u.starting_fives.slice(0,4).map(f=>'<p>'+f.n+' × '+esc(f.names.join(' · '))+'</p>').join('')||'Unavailable')+
+ card('Game situations · '+t.n+' reconciled games',t.n?grid([['Clutch margin',diff(t.average_net_points.clutch)],['Leading',diff(t.average_net_points.leading)],['Trailing',diff(t.average_net_points.trailing)],['Longest run',num(t.mean_longest_run)]])+'<p class="muted">Average net points per game by score before each basket. Clutch covers the final five minutes of Q4 and overtime within five points. Longest run averages consecutive points scored.</p>':'Unavailable')+
+ card('Current injury report',injuries(r))+
+ card('Game log',table(['Date','Opponent','Venue','Score','Margin','Rest days'],r.games.map(g=>[link(g),code(g.opponent),g.venue,g.score+'–'+g.against,diff(g.score-g.against),g.rest??'—'])))
+}
+function matchup(r){
+ const teams=[r.home,r.away], specs=[['Games',t=>t.record.n],['Record',t=>score(t.record)],['Season record',t=>score(t.season_record)],['Home',t=>score(t.splits.home)],['Away',t=>score(t.splits.away)],['Points scored',t=>num(t.record.scored)],['Points allowed',t=>num(t.record.allowed)],['Margin',t=>diff(t.record.margin)],['Offensive rating',t=>num(t.efficiency.offensive_rating)],['Defensive rating',t=>num(t.efficiency.defensive_rating)],['Pace',t=>num(t.efficiency.pace)],['Effective FG',t=>pct(t.efficiency.shooting.efg)],['Starter points',t=>num(t.rotation.starter_points)],['Bench points',t=>num(t.rotation.bench_points)],...[0,1,2,3].map(i=>['Q'+(i+1)+' margin',t=>diff(t.quarters[i].margin)])];
+ return card('Team comparison',table(['Metric',...teams.map(t=>mark(t.team,true))],specs.map(([name,fn])=>[name,...teams.map(fn)])))+
+ teams.map(t=>card(mark(t.team)+' · Current injuries',injuries(t))).join('')+
+ card('Head-to-head · '+r.head_to_head.length+' games',r.head_to_head.length?table(['Date','Home','Away','Score'],r.head_to_head.map(g=>[link(g),code(g.home),code(g.home==tid?other:tid),g.venue==='home'?g.score+'–'+g.against:g.against+'–'+g.score])):'No meetings in this stage.')
+}
+function ranking(a){return card('Q'+$('period').value+' · League rankings',table(['Rank','Team','Games','Win %','Tie %','For','Against','Margin','Adjusted'],a.map(r=>[r.rank??'—','<button data-team="'+r.team.id+'">'+mark(r.team,true)+'</button>',r.n,pct(r.win_rate),pct(r.tie_rate),num(r.scored),num(r.allowed),diff(r.margin),diff(r.adjusted_margin)])))}
+async function load(){
+ const id=++rev,q=query();$('notice').textContent='Loading reports…';$('report').innerHTML='';
+ if($('tid'))tid=$('tid').value;
+ if($('other'))other=$('other').value;
+ for(const k of ['venue','period','metric'])if($(k))q.set(k,$(k).value);
+ if(mode==='team')for(const k of ['start','end','opponent','back_to_back'])if($(k).value)q.set(k,$(k).value);
+ try{
+ if(mode==='team'&&$('start').value&&$('end').value&&$('end').value<$('start').value)throw Error('End date must follow the start date.');
+ if(mode==='compare'&&tid==other)throw Error('Choose two different teams.');
+ const path=mode==='team'?'teams/'+tid+'/scouting?':mode==='ranking'?'analytics/quarter-rankings?':'analytics/matchup?home='+tid+'&away='+other+'&';
+ const data=await get(path+q);
+ if(id!==rev)return;
+ $('report').innerHTML=mode==='team'?profile(data):mode==='compare'?matchup(data):ranking(data);
+ $('notice').textContent='';
+ }catch(e){if(id===rev)$('notice').textContent=e.message}
+}
+async function player(id){
+ const q=query();q.set('team',tid);q.set('venue',$('venue').value);
+ $('detail').textContent='Loading player…';dialog.showModal();
+ try{
+ const p=await get('players/'+encodeURIComponent(id)+'/scouting?'+q),s=p.overall;
+ $('detail').innerHTML='<h2>'+esc(p.name)+'</h2><p>'+s.n+' appearances · '+s.starts+' starts · '+code(tid)+'</p><small>Latest player appearances by season, stage and venue. Team-only filters do not apply.</small>'+
+ grid([['Points',num(s.points)],['Rebounds',num(s.rebounds)],['Assists',num(s.assists)],['Minutes',num(s.minutes)],['True shooting',pct(s.shooting.ts)],['Usage estimate',pct(s.estimated_usage)],['Plus-minus',diff(s.plusMinus)],['On/off per 48 · n='+s.on_off_per_48_n,diff(s.on_off_per_48)]])+
+ card('Quarter points · '+s.quarter_n+' games',grid(s.quarter_points.map((v,i)=>['Q'+(i+1),num(v)])))+
+ card('Appearances',table(['Date','Opponent','PTS','REB','AST'],p.games.map(g=>[link(g),code(g.opponent),esc(g.stats.points),esc(g.stats.rebounds),esc(g.stats.assists)])));
+ }catch(e){$('detail').textContent=e.message}
+}
+function switchMode(m){
+ mode=m;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));filters();load()
+}
+$('close').onclick=()=>dialog.close();
+$('reset').onclick=()=>{for(const id of ['start','end','opponent','back_to_back'])$(id).value='';load()};
+document.addEventListener('change',load);
+document.addEventListener('click',e=>{
+ const d=e.target.dataset;
+ if(d.mode)switchMode(d.mode);
+ if(d.team){tid=d.team;switchMode('team')}
+ if(d.player)player(d.player);
+});
+Promise.all([get('teams'),get('system/coverage')]).then(([a,c])=>{
+ teams=a;tid=a[0].id;other=a[1].id;
+ $('opponent').innerHTML=options([['','All opponents'],...a.map(t=>[t.id,t.name])]);
+ $('season').innerHTML=options(c.seasons.map(s=>[s.season,(s.season-1)+'–'+String(s.season).slice(-2)]));
+ switchMode('team')
+}).catch(()=>{$('notice').textContent='Scouting data unavailable.'})
+</script></body></html>

@@ -1,0 +1,2 @@
+﻿# Working agreement
+Run from the repository root using Python 3.12. Run python -m pytest, ruff check and alembic check. Keep tests offline and isolated. Never substitute test data for missing provider responses. Preserve receipts and historical failures. Gate new feeds on sample checks and terms review. Never run two ingestion writers against the same database. Add migrations for schema changes. Keep predictions disabled until the validation criteria in MODEL_METHODOLOGY.md are met.

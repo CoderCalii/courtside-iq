@@ -1,0 +1,224 @@
+.research-desk {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.research-desk section {
+  margin: 0;
+  padding: 18px;
+  min-width: 0;
+}
+.research-desk small {
+  display: block;
+  font-size: 12px;
+  color: var(--sub);
+}
+.research-desk form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid #394350;
+  border-radius: 12px;
+}
+.research-desk form:focus-within {
+  border-color: var(--accent);
+}
+.research-desk textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+  font: inherit;
+  font-size: 16px;
+  color: white;
+  outline: 0;
+  background: transparent;
+}
+.research-desk form button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #17110d;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 8px;
+}
+.ask-examples,
+.ask-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ask-examples button,
+.ask-tags span {
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.ask-examples button:hover,
+.ask-examples button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: #7a4932;
+}
+.ask-tags span {
+  background: #1b212a;
+  color: #c8d3e1;
+  border: 0;
+  border-radius: 5px;
+}
+.research-desk summary {
+  cursor: pointer;
+  color: var(--sub);
+  font-size: 13px;
+}
+.research-desk details .more {
+  margin: 10px 0;
+  text-align: left;
+}
+.answer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.answer-grid h2 {
+  font-size: 20px;
+  line-height: 1.35;
+  margin: 10px 0 16px;
+}
+.ask-list {
+  display: grid;
+  margin-bottom: 12px;
+}
+.ask-list button {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.ask-list button[aria-pressed="true"] {
+  background: #292321;
+  box-shadow: inset 3px 0 var(--accent);
+}
+.ask-list button:hover,
+.ask-game[href]:hover {
+  background: #232b36;
+}
+.ask-list button b {
+  font-size: 17px;
+}
+.ask-list button span > small {
+  margin-top: 2px;
+}
+.ask-list .player-name + small {
+  display: inline-block;
+  margin-left: 6px;
+}
+.ask-evidence {
+  position: sticky;
+  top: 72px;
+}
+.ask-tally {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ask-tally > div {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 12px;
+}
+.ask-tally strong {
+  font:
+    700 28px "Barlow Condensed",
+    sans-serif;
+}
+.ask-game {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.1fr 1fr 0.9fr 0.85fr;
+  gap: 5px;
+  padding: 10px 0;
+  font-size: 13px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.ask-game > :nth-child(n + 3) {
+  text-align: right;
+}
+.ask-evidence > small:last-child {
+  margin-top: 12px;
+}
+@media (max-width: 960px) {
+  .answer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ask-evidence {
+    position: static;
+    scroll-margin-top: 72px;
+  }
+  .ask-list {
+    max-height: 300px;
+    overflow: auto;
+  }
+}
+@media (max-width: 540px) {
+  .research-desk form {
+    padding: 9px;
+    gap: 6px;
+  }
+  .research-desk form > svg {
+    display: none;
+  }
+  .research-desk textarea {
+    height: 92px;
+    font-size: 14px;
+  }
+  .research-desk form button {
+    padding: 10px;
+  }
+  .ask-examples {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ask-examples button {
+    padding: 7px 3px;
+    min-height: 40px;
+  }
+  .research-desk section {
+    padding: 11px;
+  }
+  .ask-game {
+    font-size: 12px;
+  }
+  .ask-game small {
+    font-size: 10px;
+  }
+  .ask-game .team-mark img {
+    display: none;
+  }
+  .ask-list button {
+    padding: 9px 5px;
+    grid-template-columns: 17px 1fr auto;
+  }
+  .answer-grid h2 {
+    font-size: 17px;
+  }
+}
+
+.research-desk a.ask-game {
+  color: var(--text);
+}
+.research-desk a.ask-game:hover {
+  color: var(--accent);
+}

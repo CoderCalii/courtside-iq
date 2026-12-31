@@ -1,0 +1,10 @@
+title = "NBA Intelligence Desk"
+[extend]
+useDefault = true
+
+[[rules]]
+id = "desk-credential"
+description = "Nonempty Desk credential assignment"
+regex = '''(?i)\b(?:NBA_ADMIN_TOKEN|DESK_PASSWORD|POSTGRES_PASSWORD)[\x22']?[ \t]*[:=][ \t]*[\x22']?([a-z0-9_./+=!@%:-]{4,})'''
+secretGroup = 1
+keywords = ["nba_admin_token", "desk_password", "postgres_password"]

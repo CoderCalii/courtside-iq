@@ -1,0 +1,31 @@
+name: Deployment smoke
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and exercise a disposable stack offline after build
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          export DESK_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          echo "::add-mask::$DESK_PASSWORD"
+          docker compose config -q
+          docker compose build api
+          docker compose up -d --no-build gateway
+          curl --retry 15 --retry-connrefused --fail http://127.0.0.1:8080/readyz
+          curl --fail http://127.0.0.1:8080/ | grep -q /assets/
+          docker compose run --rm --no-deps worker python -m alembic check
+          docker compose run --rm --no-deps worker python -m backend.sync local
+          curl --fail http://127.0.0.1:8080/api/v1/system/health | grep -q '"teams":30'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/api/v1/admin/sync -H 'Content-Type: application/json' -d '{"action":"retry"}')" = 403
+          docker compose exec -T db pg_dump -U desk -Fc desk > /tmp/desk.dump
+          docker compose exec -T db createdb -U postgres -O desk verify
+          docker compose exec -T db pg_restore -U desk -d verify --exit-on-error < /tmp/desk.dump
+          test "$(docker compose exec -T db psql -U desk -d verify -Atc 'select count(*) from teams')" = 30

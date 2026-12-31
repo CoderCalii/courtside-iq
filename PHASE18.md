@@ -1,0 +1,11 @@
+﻿# Phase 18 | Matchup factors
+
+Open Matchup Analysis and select two teams or a scheduled game. The comparison uses imported finals in the chosen season and stage. JSON and CSV downloads from the comparison include the factors. A matchup needs results for both teams.
+
+- **Shooting** compares each offense with what the other team allowed against its own opponents. Stage averages pool made shots and attempts across available team box scores. The callout requires five games per side and 30 team box scores in the reference pool. It selects between three-point accuracy and effective field goal percentage using the larger of the two minimum absolute departures from the stage rate. This descriptive choice does not imply statistical significance.
+- **Form** compares the latest five games with the five immediately before them when the selected window contains ten games. Margin includes overtime. First and second halves use the same games with all four regulation quarters recorded. Variability is the sample standard deviation of margins.
+- **Schedule** weights opponent stage win rates by meeting. Workload uses NBA calendar dates across stages, includes the upcoming game and intervening scheduled fixtures, and excludes postponed games. Days off are unknown without a prior fixture. This measures schedule density only.
+- **Players** requires at least three appearances and three explicit DNP records within the team's sample. Missing records do not qualify. Differences reflect team scoring margins and cannot isolate individual effects. Player links open appearance history.
+- **Similar games** compares the latest five results per team with the five preceding each candidate in the same season and stage. Candidates involving the selected clubs or with same-day prior results are excluded. Matching preserves home and away order and uses the root mean square distance across points scored and allowed for both clubs. The page lists up to five examples within a five-point distance. This exploratory threshold has no predictive interpretation. Historical corrections can change the inputs.
+
+These measures use current imported records. Prediction eligibility, frozen experiments and the ingestion schedule remain unchanged.

@@ -1,0 +1,69 @@
+x-app: &app
+  build: .
+  image: nba-desk:local
+  environment: &settings
+    NBA_DEPLOYED: "1"
+    DESK_PASSWORD: ${DESK_PASSWORD:?set DESK_PASSWORD}
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  init: true
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      DESK_PASSWORD: ${DESK_PASSWORD:?set DESK_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U desk -d desk"]
+      interval: 5s
+      retries: 24
+      timeout: 4s
+  migrate:
+    <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python","-m","alembic","upgrade","head"]
+  api:
+    <<: *app
+    restart: unless-stopped
+    environment:
+      <<: *settings
+      NBA_ADMIN_TOKEN: ${NBA_ADMIN_TOKEN:-}
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz',timeout=4)"]
+      interval: 20s
+      timeout: 6s
+      retries: 3
+  worker:
+    <<: *app
+    restart: unless-stopped
+    command: ["python","-m","backend.worker","--watch"]
+    stop_grace_period: 3m
+    volumes: ["receipts:/app/data"]
+    healthcheck:
+      test: ["CMD","python","-m","backend.monitor"]
+      interval: 60s
+      timeout: 15s
+      start_period: 90s
+  gateway:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  pgdata:
+  receipts:
